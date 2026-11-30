@@ -2,6 +2,7 @@ from Reporter.FileGenerator import FileGenerator
 from Reporter.FileGenerator_child import filegenerator_child
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import os
 
@@ -15,7 +16,6 @@ class Item(BaseModel):
 
 
 app = FastAPI()
-
 
 # @app.post("/get_files")
 # async def get_files(item: Item):
