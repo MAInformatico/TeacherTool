@@ -11,3 +11,4 @@ reader_average.py
 __pycache__/
 .pytest_cache/
 .env.*
+!.env.example
