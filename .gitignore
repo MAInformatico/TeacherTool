@@ -6,3 +6,8 @@ json.txt
 *.txt
 reader_average.py
 .vscode
+.env
+*.log
+__pycache__/
+.pytest_cache/
+.env.*

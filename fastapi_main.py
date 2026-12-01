@@ -5,6 +5,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import os
+from WritingCorrection.router import router as writing_router
 
 
 class Item(BaseModel):    
@@ -16,6 +17,7 @@ class Item(BaseModel):
 
 
 app = FastAPI()
+app.include_router(writing_router)
 
 # @app.post("/get_files")
 # async def get_files(item: Item):
