@@ -31,4 +31,63 @@ def test_b1_does_not_require_or_average_use_english():
     _, results, _, _ = generator.get_info([], [], [], [], [], [])
 
     assert results["Use_English"] == ["X"]
-    assert results["Overall"] == [73.0]
+    assert results["Overall"] == [72.0]
+
+
+def test_missing_writing_is_excluded_from_overall():
+    values = {
+        "Name": ["Antonio"],
+        "Reading": ["1/2"],
+        "Listening": ["4/5"],
+        "Writing": [""],
+        "Speaking": ["5/6"],
+        "Use_English": ["2/3"],
+    }
+    generator = filegenerator_child("B2", 1, 1, values)
+
+    _, results, _, _ = generator.get_info([], [], [], [], [], [])
+
+    assert results["Writing"] == ["X"]
+    assert results["Overall"] == [70.0]
+
+
+def test_missing_category_key_does_not_raise():
+    values = {
+        "Name": ["Antonio"],
+        "Reading": ["1/2"],
+    }
+    generator = filegenerator_child("B2", 1, 1, values)
+
+    _, results, _, _ = generator.get_info([], [], [], [], [], [])
+
+    assert results["Listening"] == ["X"]
+    assert results["Writing"] == ["X"]
+    assert results["Speaking"] == ["X"]
+    assert results["Use_English"] == ["X"]
+    assert results["Overall"] == [50.0]
+
+
+def test_docx_fraction_helper_preserves_input_and_marks_missing():
+    values = {
+        "Reading": ["40/50"],
+        "Listening": [""],
+    }
+
+    assert filegenerator_child._fraction(values, "Reading", 0) == "40/50"
+    assert filegenerator_child._fraction(values, "Listening", 0) == "X"
+    assert filegenerator_child._fraction(values, "Speaking", 0) == "X"
+
+
+def test_overall_is_calculated_from_exact_percentages():
+    values = {
+        "Reading": ["8/42"],
+        "Listening": ["13/28"],
+        "Writing": ["20/40"],
+        "Speaking": ["22/30"],
+        "Use_English": [""],
+    }
+
+    assert filegenerator_child._overall(values, 0, "B1") == 47
+
+    values["Use_English"] = [""]
+    assert filegenerator_child._overall(values, 0, "B2") == 47
