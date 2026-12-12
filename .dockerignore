@@ -5,3 +5,6 @@ __pycache__
 .gitignore
 .env
 tests
+node_modules/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo

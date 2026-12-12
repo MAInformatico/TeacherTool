@@ -89,11 +89,24 @@ Launching tests:
 pytest
 ```
 
-## Run with Docker
+## Deploy with Docker Compose
+
+Install Docker Engine and the Docker Compose plugin. On a Raspberry Pi 4, use a
+64-bit operating system. Make sure port 80 is available, then run from the
+project root:
+
 ```bash
-docker build -t teachertool .
-docker run -p 8000:8000 teachertool
+./deploy.sh
 ```
+
+Open `http://localhost` on the server, or `http://<RASPBERRY_PI_IP>` from
+another device on the local network. Stop the services with:
+
+```bash
+docker compose down
+```
+
+The backend image uses the `test.docx` template at the project root.
 
 ## What I learned
 
@@ -105,4 +118,3 @@ docker run -p 8000:8000 teachertool
 
 - Add authentication for multi-user access.
 - Add more tests for edge cases.
-- Add a Docker Compose file for easier deployment.

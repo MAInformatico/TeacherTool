@@ -25,6 +25,9 @@ RUN pip install --no-cache-dir --upgrade pip \
 # Copiar el resto del código
 COPY . .
 
+# Asegurar que la plantilla DOCX esté incluida en la imagen
+COPY test.docx /app/test.docx
+
 # Exponer puerto (FastAPI por defecto)
 EXPOSE 8000
 

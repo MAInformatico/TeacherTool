@@ -12,3 +12,8 @@ __pycache__/
 .pytest_cache/
 .env.*
 !.env.example
+
+# Frontend dependencies and build output
+node_modules/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo

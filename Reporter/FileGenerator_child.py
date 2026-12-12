@@ -54,9 +54,12 @@ class filegenerator_child(FileGenerator):
                 average_test.append(result)
                 dict_results['Speaking'].append(result)                
 
-                use_english = instance.filter(str(self.values['Use_English'][st]))
-                result = instance.percent_category(int(speaking[0]),int(use_english[1]))
-                average_test.append(result)
+                if language_level == "B1":
+                    result = "X"
+                else:
+                    use_english = instance.filter(str(self.values['Use_English'][st]))
+                    result = instance.percent_category(int(use_english[0]),int(use_english[1]))
+                    average_test.append(result)
                 dict_results['Use_English'].append(result)                 
 
                 '''
