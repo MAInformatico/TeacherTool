@@ -1,3 +1,4 @@
+
 import os
 
 
@@ -20,6 +21,12 @@ class Settings:
     MAX_IMAGE_SIZE = 10 * 1024 * 1024
     MAX_IMAGE_PIXELS = 20_000_000
     MAX_IMAGES = 2
+
+    ALLOWED_FORMATS = {
+        "JPEG",
+        "PNG",
+        "WEBP"
+    }
 
     REQUEST_TIMEOUT = 60
     MAX_CONCURRENT_CORRECTIONS = 1

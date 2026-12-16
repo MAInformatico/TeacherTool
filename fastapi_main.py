@@ -5,11 +5,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import os
-
-try:
-    from WritingCorrection.router import router as writing_router
-except ModuleNotFoundError:
-    writing_router = None
+from WritingCorrection.router import router as writing_router
 
 
 class Item(BaseModel):    
@@ -21,8 +17,7 @@ class Item(BaseModel):
 
 
 app = FastAPI()
-if writing_router is not None:
-    app.include_router(writing_router)
+app.include_router(writing_router)
 
 # @app.post("/get_files")
 # async def get_files(item: Item):
