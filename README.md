@@ -108,6 +108,9 @@ docker compose down
 
 The backend image uses the `test.docx` template at the project root.
 
+Generated reports are temporary and are removed from the server after they
+are sent to the browser.
+
 ## What I learned
 
 - Designing a simple API to solve a real workflow problem.

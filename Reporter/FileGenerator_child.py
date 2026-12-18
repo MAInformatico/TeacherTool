@@ -4,12 +4,18 @@ from docx import Document
 import docxedit
 import numpy as np
 import os
-import shutil
+import tempfile
 from Reporter.FileGenerator import FileGenerator
 
 class filegenerator_child(FileGenerator):
 
-    def __init__(self, language_level=None, students=None, num_exam=None, list_values=None):
+    def __init__(
+        self,
+        language_level=None,
+        students=None,
+        num_exam=None,
+        list_values=None,
+    ):
         self.language_level = language_level
         self.students = students
         self.num_exam = num_exam
@@ -183,10 +189,15 @@ class filegenerator_child(FileGenerator):
         name_file = 'test.docx'
         print(dict_notes)
 
+        template_file = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)),
+            name_file,
+        )
+        document = Document(template_file)
+
         fraction = lambda category, index: self._fraction(self.values, category, index)
 
         if num_exam == 1 and len(dict_notes['Name']) == 1:
-            document = Document(name_file)
             docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=0, new_string=str(dict_notes['Name']).replace('[\'','').replace('\']',''))
             docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=1, new_string=fraction('Reading', 0))
             docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=2, new_string="X" if self.language_level == "B1" else fraction('Use_English', 0))
@@ -194,9 +205,7 @@ class filegenerator_child(FileGenerator):
             docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=4, new_string=fraction('Listening', 0))
             docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=5, new_string=fraction('Speaking', 0))
             docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=6, new_string=str(dict_notes['Overall']).replace(valuetoclean,'').replace(')','').replace('[','').replace(']',''))
-            document.save(name_file)
         elif num_exam == 1 and len(dict_notes['Name']) > 1:
-            document = Document(name_file)
             for i in range(0,len(dict_notes['Name'])):            
                 docxedit.add_text_in_table(document.tables[0], row_num=i+1, column_num=0, new_string=str(dict_notes['Name'][i]).replace('[\'','').replace('\']',''))
                 docxedit.add_text_in_table(document.tables[0], row_num=i+1, column_num=1, new_string=fraction('Reading', i))
@@ -205,9 +214,13 @@ class filegenerator_child(FileGenerator):
                 docxedit.add_text_in_table(document.tables[0], row_num=i+1, column_num=4, new_string=fraction('Listening', i))
                 docxedit.add_text_in_table(document.tables[0], row_num=i+1, column_num=5, new_string=fraction('Speaking', i))
                 docxedit.add_text_in_table(document.tables[0], row_num=i+1, column_num=6, new_string=str(dict_notes['Overall'][int(i)]).replace(valuetoclean,'').replace(')','').replace('[','').replace(']',''))
-            document.save(name_file)
-        file_oldname = os.path.join(str(os.getcwd()), name_file)
-        file_newname_newfile = os.path.join(str(os.getcwd()), "test_results" + ".docx")
-        os.rename(file_oldname, file_newname_newfile)
-        shutil.copy(file_newname_newfile, os.path.join(str(os.getcwd()), "test.docx"))
-        return file_newname_newfile        
+
+        with tempfile.NamedTemporaryFile(
+            prefix="test_results_",
+            suffix=".docx",
+            delete=False,
+        ) as generated_file:
+            file_newname_newfile = generated_file.name
+
+        document.save(file_newname_newfile)
+        return file_newname_newfile
