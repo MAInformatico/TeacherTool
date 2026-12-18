@@ -21,6 +21,67 @@ class filegenerator_child(FileGenerator):
         self.num_exam = num_exam
         self.values = list_values
 
+    @staticmethod
+    def _value(values, category, student_index, default=""):
+        category_values = values.get(category, []) if isinstance(values, dict) else []
+        if student_index < len(category_values):
+            value = category_values[student_index]
+            return "" if value is None else str(value).strip()
+        return default
+
+    @staticmethod
+    def _score(instance, value):
+        if not value or value.upper() == "X":
+            return "X"
+
+        try:
+            obtained_text, total_text = value.split("/", 1)
+            obtained = float(obtained_text.strip())
+            total = float(total_text.strip())
+            if total <= 0 or obtained < 0 or obtained > total:
+                return "X"
+            return round(obtained / total * 100, 2)
+        except (AttributeError, TypeError, ValueError):
+            return "X"
+
+    @staticmethod
+    def _fraction(values, category, index):
+        category_values = values.get(category, []) if isinstance(values, dict) else []
+        if index < len(category_values):
+            value = str(category_values[index]).strip() if category_values[index] is not None else ""
+            return value if value and value.upper() != "X" else "X"
+        return "X"
+
+    @staticmethod
+    def _overall(values, student_index, language_level):
+        categories = ["Reading", "Listening", "Writing", "Speaking"]
+        if language_level != "B1":
+            categories.append("Use_English")
+
+        category_percentages = []
+        for category in categories:
+            category_values = values.get(category, []) if isinstance(values, dict) else []
+            if student_index >= len(category_values):
+                continue
+
+            value = str(category_values[student_index]).strip() if category_values[student_index] is not None else ""
+            if not value or value.upper() == "X":
+                continue
+
+            try:
+                obtained_text, total_text = value.split("/", 1)
+                obtained = float(obtained_text.strip())
+                total = float(total_text.strip())
+                if total > 0 and 0 <= obtained <= total:
+                    category_percentages.append(obtained / total * 100)
+            except (TypeError, ValueError):
+                continue
+
+        if not category_percentages:
+            return "X"
+        average = sum(category_percentages) / len(category_percentages)
+        return int(average + 0.5)
+
     def get_info(self,average_overall,average_reading,average_listening,average_speaking,average_writing,average_use_english):
             language_level, students, num_exam = self.language_level, self.students, self.num_exam
 
@@ -36,37 +97,28 @@ class filegenerator_child(FileGenerator):
 
             for st in range(0,students):
                 average_test = []
-                dict_results['Name'].append(self.values['Name'][int(st)])                
+                name = self._value(self.values, 'Name', int(st), f"Alumno {int(st) + 1}")
+                dict_results['Name'].append(name or f"Alumno {int(st) + 1}")
                 
-                instance = B2(dict_results['Name'],num_exam)                
+                instance = B2(name,num_exam)
 
-                reading = instance.filter(str(self.values['Reading'][int(st)]))
-                result = instance.percent_category(int(reading[0]),int(reading[1]))
-                average_test.append(result)
-                dict_results['Reading'].append(result)
-                
-                listening = instance.filter(str(self.values['Listening'][st]))
-                result = instance.percent_category(int(listening[0]),int(listening[1]))
-                average_test.append(result)
-                dict_results['Listening'].append(result)
-
-                writing = instance.filter(str(self.values['Writing'][st]))
-                result = instance.percent_category(int(writing[0]),int(writing[1]))
-                average_test.append(result)
-                dict_results['Writing'].append(result)                
-
-                speaking = instance.filter(str(self.values['Speaking'][st]))
-                result = instance.percent_category(int(speaking[0]),int(speaking[1]))
-                average_test.append(result)
-                dict_results['Speaking'].append(result)                
+                category_results = {}
+                for category in ('Reading', 'Listening', 'Writing', 'Speaking'):
+                    value = self._value(self.values, category, st)
+                    result = self._score(instance, value)
+                    category_results[category] = result
+                    dict_results[category].append(result)
+                    if isinstance(result, (int, float)):
+                        average_test.append(result)
 
                 if language_level == "B1":
                     result = "X"
                 else:
-                    use_english = instance.filter(str(self.values['Use_English'][st]))
-                    result = instance.percent_category(int(use_english[0]),int(use_english[1]))
-                    average_test.append(result)
-                dict_results['Use_English'].append(result)                 
+                    value = self._value(self.values, 'Use_English', st)
+                    result = self._score(instance, value)
+                    if isinstance(result, (int, float)):
+                        average_test.append(result)
+                dict_results['Use_English'].append(result)
 
                 '''
                 instance = B2(dict_results['Name'],num_exam)
@@ -125,10 +177,8 @@ class filegenerator_child(FileGenerator):
                 if (language_level[0] == "B2" and language_level[1] == 2) or (language_level[0] == "C1"):
                     average_use_english.append(np.mean(avg_use_english))
                 '''
-                print(average_test)
-                aux = np.mean(average_test)
-                print(type(aux))
-                dict_results['Overall'].append(np.ceil(aux))
+                overall = self._overall(self.values, st, language_level)
+                dict_results['Overall'].append(overall)
                 
             return language_level, dict_results, num_exam, students
 
@@ -138,28 +188,31 @@ class filegenerator_child(FileGenerator):
         valuetoclean = "np.float64("        
         name_file = 'test.docx'
         print(dict_notes)
+
         template_file = os.path.join(
             os.path.dirname(os.path.dirname(__file__)),
             name_file,
         )
         document = Document(template_file)
 
+        fraction = lambda category, index: self._fraction(self.values, category, index)
+
         if num_exam == 1 and len(dict_notes['Name']) == 1:
             docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=0, new_string=str(dict_notes['Name']).replace('[\'','').replace('\']',''))
-            docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=1, new_string=str(dict_notes['Reading']).replace('[\'','').replace('\']',''))
-            docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=2, new_string=str(dict_notes['Use_English']).replace('[\'','').replace('\']',''))
-            docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=3, new_string=str(dict_notes['Writing']).replace('[\'','').replace('\']',''))
-            docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=4, new_string=str(dict_notes['Listening']).replace('[\'','').replace('\']',''))
-            docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=5, new_string=str(dict_notes['Speaking']).replace('[\'','').replace('\']',''))
+            docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=1, new_string=fraction('Reading', 0))
+            docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=2, new_string="X" if self.language_level == "B1" else fraction('Use_English', 0))
+            docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=3, new_string=fraction('Writing', 0))
+            docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=4, new_string=fraction('Listening', 0))
+            docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=5, new_string=fraction('Speaking', 0))
             docxedit.add_text_in_table(document.tables[0], row_num=1, column_num=6, new_string=str(dict_notes['Overall']).replace(valuetoclean,'').replace(')','').replace('[','').replace(']',''))
         elif num_exam == 1 and len(dict_notes['Name']) > 1:
             for i in range(0,len(dict_notes['Name'])):            
                 docxedit.add_text_in_table(document.tables[0], row_num=i+1, column_num=0, new_string=str(dict_notes['Name'][i]).replace('[\'','').replace('\']',''))
-                docxedit.add_text_in_table(document.tables[0], row_num=i+1, column_num=1, new_string=str(dict_notes['Reading'][i]).replace('[\'','').replace('\']',''))
-                docxedit.add_text_in_table(document.tables[0], row_num=i+1, column_num=2, new_string=str(dict_notes['Use_English'][i]).replace('[\'','').replace('\']',''))
-                docxedit.add_text_in_table(document.tables[0], row_num=i+1, column_num=3, new_string=str(dict_notes['Writing'][i]).replace('[\'','').replace('\']',''))
-                docxedit.add_text_in_table(document.tables[0], row_num=i+1, column_num=4, new_string=str(dict_notes['Listening'][i]).replace('[\'','').replace('\']',''))
-                docxedit.add_text_in_table(document.tables[0], row_num=i+1, column_num=5, new_string=str(dict_notes['Speaking'][i]).replace('[\'','').replace('\']',''))
+                docxedit.add_text_in_table(document.tables[0], row_num=i+1, column_num=1, new_string=fraction('Reading', i))
+                docxedit.add_text_in_table(document.tables[0], row_num=i+1, column_num=2, new_string="X" if self.language_level == "B1" else fraction('Use_English', i))
+                docxedit.add_text_in_table(document.tables[0], row_num=i+1, column_num=3, new_string=fraction('Writing', i))
+                docxedit.add_text_in_table(document.tables[0], row_num=i+1, column_num=4, new_string=fraction('Listening', i))
+                docxedit.add_text_in_table(document.tables[0], row_num=i+1, column_num=5, new_string=fraction('Speaking', i))
                 docxedit.add_text_in_table(document.tables[0], row_num=i+1, column_num=6, new_string=str(dict_notes['Overall'][int(i)]).replace(valuetoclean,'').replace(')','').replace('[','').replace(']',''))
 
         with tempfile.NamedTemporaryFile(

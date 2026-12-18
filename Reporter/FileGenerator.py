@@ -70,7 +70,8 @@ class FileGenerator():
                     print(text)
                     aux = str(input())
                     if not aux:
-                        dict_results['Reading'].append(str(aux))
+                        result = 'X'
+                        dict_results['Reading'].append(result)
                     else:
                         reading = instance.filter(aux)
                         result = instance.percent_category(int(reading[0]),int(reading[1]))
@@ -137,15 +138,22 @@ class FileGenerator():
                     else: #It is a B1 exam
                         dict_results['Use_English'].append(str('X'))
                     #calculate average and insert in Overall array
-                    aux = np.mean(average_test)
-                    dict_results['Overall'].append(np.ceil(aux))                
+                    aux = np.mean(average_test) if average_test else "X"
+                    dict_results['Overall'].append(
+                        int(aux + 0.5) if isinstance(aux, (int, float, np.floating)) else "X"
+                    )
                 average_overall.append(aux)
-                average_reading.append(np.mean(avg_reading))
-                average_listening.append(np.mean(avg_listening))
-                average_writing.append(np.mean(avg_writing))
-                average_speaking.append(np.mean(avg_speaking))
+                if avg_reading:
+                    average_reading.append(np.mean(avg_reading))
+                if avg_listening:
+                    average_listening.append(np.mean(avg_listening))
+                if avg_writing:
+                    average_writing.append(np.mean(avg_writing))
+                if avg_speaking:
+                    average_speaking.append(np.mean(avg_speaking))
                 if (language_level[0] == "B2" and language_level[1] == 2) or (language_level[0] == "C1"):
-                    average_use_english.append(np.mean(avg_use_english))
+                    if avg_use_english:
+                        average_use_english.append(np.mean(avg_use_english))
                 
             return language_level, dict_results, num_exam, students
 

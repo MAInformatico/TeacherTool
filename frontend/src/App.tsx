@@ -86,6 +86,10 @@ export default function App() {
       for (const field of activeFields) {
         const value = student[field.key];
 
+        if (!value.trim()) {
+          continue;
+        }
+
         if (!scorePattern.test(value)) {
           setError(
             `Revisa ${field.label} de ${student.Name}. ` +
