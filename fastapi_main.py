@@ -5,6 +5,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import os
+from starlette.background import BackgroundTask
 from WritingCorrection.router import router as writing_router
 
 
@@ -115,13 +116,17 @@ async def get_files(item: Item):
             raise HTTPException(status_code=500, detail=f"Error procesando datos: {str(e)}")
 
         results_file = generator.generate_files(dict_notes, num_exam)
-        file_path = os.path.join(os.getcwd(), results_file)
+        file_path = results_file
         
         if not os.path.exists(file_path):
             raise HTTPException(status_code=404, detail="No se pudo generar el archivo")
             
-        download_name_file = file_path.split("/")[-1]
-        return FileResponse(file_path, media_type='application/octet-stream', filename=download_name_file)
+        return FileResponse(
+            file_path,
+            media_type='application/octet-stream',
+            filename="test_results.docx",
+            background=BackgroundTask(os.remove, file_path),
+        )
 
     except HTTPException:
         raise
